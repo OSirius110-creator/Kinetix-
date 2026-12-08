@@ -1,4 +1,6 @@
 import { EXERCISE_LIBRARY, ALL_MUSCLE_GROUPS } from '../data/exercises';
+import { VERIFIED_MEDIA_CATALOG } from '../data/exerciseMediaCatalog';
+import { filterCatalogExercises } from './exerciseCatalogFilter';
 import {
   BodyMeasurementEntry,
   CalibrationStatus,
@@ -7,6 +9,7 @@ import {
   EquipmentLoadUnitType,
   ExerciseDefinition,
   ExerciseMemoryRecord,
+  ExercisePreferenceState,
   LoggedExerciseRecord,
   LoggedSet,
   MuscleGroup,
@@ -30,12 +33,32 @@ export interface ExerciseEquipmentSpec {
   minStartingWeightKg: number;
 }
 
-export function getExerciseEquipmentSpec(exercise: Pick<ExerciseDefinition, 'id' | 'name' | 'equipmentRequired' | 'baseWeightFactor'>): ExerciseEquipmentSpec {
+export function getExerciseEquipmentSpec(
+  exercise: Pick<
+    ExerciseDefinition,
+    'id' | 'name' | 'equipmentRequired' | 'baseWeightFactor' | 'equipmentTypeTag' | 'muscleGroup'
+  >
+): ExerciseEquipmentSpec {
   const idLower = exercise.id.toLowerCase();
   const nameLower = exercise.name.toLowerCase();
+  const inferredTag = exercise.equipmentTypeTag;
+
+  if (exercise.muscleGroup === 'Cardio' || exercise.muscleGroup === 'Movilidad') {
+    return {
+      weightUnitType: 'peso_corporal_lastrado',
+      weightUnitLabel:
+        exercise.muscleGroup === 'Cardio'
+          ? 'ritmo cardiovascular / peso corporal'
+          : 'control articular / sin carga externa',
+      shortUnitBadge: exercise.muscleGroup === 'Cardio' ? 'Cardio / Tiempo' : 'Movilidad',
+      equipmentIncrementKg: 0,
+      minStartingWeightKg: 0,
+    };
+  }
 
   if (
     exercise.baseWeightFactor === 0 ||
+    inferredTag === 'peso_corporal' ||
     idLower.includes('flexiones') ||
     idLower.includes('plancha') ||
     idLower.includes('puente-gluteos') ||
@@ -50,18 +73,50 @@ export function getExerciseEquipmentSpec(exercise: Pick<ExerciseDefinition, 'id'
     };
   }
 
+  if (inferredTag === 'kettlebell' || nameLower.includes('kettlebell')) {
+    return {
+      weightUnitType: 'mancuerna_por_brazo',
+      weightUnitLabel: 'por kettlebell (pesa rusa)',
+      shortUnitBadge: 'Kettlebell',
+      equipmentIncrementKg: 2,
+      minStartingWeightKg: 8,
+    };
+  }
+
   if (
+    inferredTag === 'polea' ||
+    inferredTag === 'maquina' ||
     idLower.includes('polea') ||
     nameLower.includes('polea') ||
-    nameLower.includes('máquina')
+    nameLower.includes('máquina') ||
+    nameLower.includes('prensa')
   ) {
-    const isHeavyStack = idLower.includes('jalon');
+    const isHeavyStack =
+      idLower.includes('jalon') ||
+      nameLower.includes('prensa') ||
+      nameLower.includes('hack') ||
+      nameLower.includes('remo') ||
+      nameLower.includes('belt squat');
     return {
       weightUnitType: 'torre_placas',
       weightUnitLabel: 'en torre de placas (resistencia de polea/máquina)',
-      shortUnitBadge: 'Torre de placas',
+      shortUnitBadge: inferredTag === 'polea' || idLower.includes('polea') ? 'Polea / Placas' : 'Torre de placas',
       equipmentIncrementKg: isHeavyStack ? 5 : 2.5,
       minStartingWeightKg: isHeavyStack ? 20 : 10,
+    };
+  }
+
+  if (
+    inferredTag === 'multipower' ||
+    nameLower.includes('multipower') ||
+    nameLower.includes('smith')
+  ) {
+    return {
+      weightUnitType: 'barra_total',
+      weightUnitLabel: 'en Multipower / máquina Smith',
+      shortUnitBadge: 'Multipower',
+      equipmentIncrementKg: 2.5,
+      minStartingWeightKg: 15,
     };
   }
 
@@ -72,7 +127,11 @@ export function getExerciseEquipmentSpec(exercise: Pick<ExerciseDefinition, 'id'
     idLower.includes('zancada-bulgara')
   ) {
     const isSmallIsolation =
-      idLower.includes('elevaciones-laterales') || idLower.includes('curl-biceps');
+      idLower.includes('elevaciones-laterales') ||
+      idLower.includes('curl-biceps') ||
+      nameLower.includes('elevaciones') ||
+      nameLower.includes('pájaros') ||
+      nameLower.includes('curl');
     return {
       weightUnitType: 'mancuerna_por_brazo',
       weightUnitLabel: 'por mancuerna (por brazo)',
@@ -582,53 +641,113 @@ export function buildExerciseMemoryMap(
 export function filterCompatibleExercises(
   muscleGroups: MuscleGroup[],
   assessment: UserAssessment,
-  contraindicatedKeywords: string[]
+  contraindicatedKeywords: string[],
+  preferences?: ExercisePreferenceState
 ): ExerciseDefinition[] {
-  const excludedLower = (assessment.excludedExercisesText || '').toLowerCase();
+  const blockedIds = preferences
+    ? [
+        ...preferences.rejectedExerciseIds,
+        ...preferences.avoidedExerciseIds,
+        ...preferences.temporaryDiscomfortIds,
+      ]
+    : [];
 
-  const matching = EXERCISE_LIBRARY.filter((ex) => {
-    if (!muscleGroups.includes(ex.muscleGroup)) return false;
-
-    // Exclude explicitly named exercises by user
-    if (excludedLower && excludedLower.length > 2 && ex.name.toLowerCase().includes(excludedLower)) {
-      return false;
-    }
-
-    // Check contraindications
-    const hasContraindication = ex.contraindicatedFor.some((c) =>
-      contraindicatedKeywords.includes(c)
-    );
-    if (hasContraindication) return false;
-
-    // Check equipment compatibility
-    if (assessment.equipmentCategory === 'Peso corporal') {
-      return ex.equipmentRequired.includes('Peso corporal') || ex.equipmentRequired.includes('Entrenamiento en casa');
-    }
-    if (assessment.equipmentCategory === 'Entrenamiento en casa') {
-      return (
-        ex.equipmentRequired.includes('Entrenamiento en casa') ||
-        ex.equipmentRequired.includes('Peso corporal') ||
-        ex.equipmentRequired.some((eq) => assessment.availableEquipment.includes(eq))
-      );
-    }
-    return true;
+  const matching = filterCatalogExercises({
+    muscleGroups,
+    assessment,
+    contraindicatedKeywords,
+    excludedIds: blockedIds,
   });
 
-  // Fallback to muscle group exercises if equipment/contraindications filtered too aggressively
-  if (matching.length === 0) {
-    return EXERCISE_LIBRARY.filter((ex) => muscleGroups.includes(ex.muscleGroup));
+  if (matching.length > 0) return matching;
+
+  // Soft fallback allowing avoided IDs if user's equipment/safety filters are narrow
+  const withoutBlocks = filterCatalogExercises({
+    muscleGroups,
+    assessment,
+    contraindicatedKeywords,
+  });
+  if (withoutBlocks.length > 0) return withoutBlocks;
+
+  return EXERCISE_LIBRARY.filter((ex) => muscleGroups.includes(ex.muscleGroup));
+}
+
+function selectBalancedSessionExercises(
+  availablePool: ExerciseDefinition[],
+  focusGroups: MuscleGroup[],
+  count: number,
+  usedIdsThisWeek: Set<string>,
+  memoryMap: Map<string, ExerciseMemoryRecord>,
+  preferences?: ExercisePreferenceState
+): ExerciseDefinition[] {
+  const acceptedSet = new Set(preferences?.acceptedExerciseIds || []);
+  const rejectedSet = new Set([
+    ...(preferences?.rejectedExerciseIds || []),
+    ...(preferences?.avoidedExerciseIds || []),
+    ...(preferences?.temporaryDiscomfortIds || []),
+  ]);
+
+  const scoreCandidate = (ex: ExerciseDefinition): number => {
+    let score = 0;
+    const media = VERIFIED_MEDIA_CATALOG[ex.id];
+    if (media?.verifiedForMovement) score += 20;
+    if (acceptedSet.has(ex.id)) score += 35;
+    if (memoryMap.get(ex.id)?.isVerifiedLoad) score += 25;
+    if (ex.movementType === 'compuesto' || !ex.movementType) score += 8;
+    if (!usedIdsThisWeek.has(ex.id)) score += 120;
+    if (rejectedSet.has(ex.id)) score -= 200;
+    return score;
+  };
+
+  const chosen: ExerciseDefinition[] = [];
+  const chosenIds = new Set<string>();
+
+  // Guarantee coverage across each focus muscle group in the template
+  for (const fg of focusGroups) {
+    if (chosen.length >= count) break;
+    const candidates = availablePool
+      .filter((ex) => ex.muscleGroup === fg && !chosenIds.has(ex.id))
+      .sort((a, b) => scoreCandidate(b) - scoreCandidate(a));
+    if (candidates[0]) {
+      chosen.push(candidates[0]);
+      chosenIds.add(candidates[0].id);
+      usedIdsThisWeek.add(candidates[0].id);
+    }
   }
-  return matching;
+
+  // Fill remaining slots with highest-scoring non-duplicate exercises across the focus pool
+  const remaining = availablePool
+    .filter((ex) => !chosenIds.has(ex.id))
+    .sort((a, b) => scoreCandidate(b) - scoreCandidate(a));
+
+  for (const ex of remaining) {
+    if (chosen.length >= count) break;
+    chosen.push(ex);
+    chosenIds.add(ex.id);
+    usedIdsThisWeek.add(ex.id);
+  }
+
+  return chosen;
 }
 
 export function generatePersonalizedPlan(
   assessment: UserAssessment,
   sessions: WorkoutSessionLog[] = [],
-  nutritionEnergyRatio = 1.0
+  nutritionEnergyRatio = 1.0,
+  preferences?: ExercisePreferenceState
 ): WeeklyTrainingPlan {
   const safety = evaluateSafetyFlags(assessment);
   const memoryMap = buildExerciseMemoryMap(sessions, assessment, nutritionEnergyRatio);
   const daysCount = Math.min(6, Math.max(2, assessment.daysPerWeek || 4));
+
+  const goalLower = (assessment.primaryGoal || '').toLowerCase();
+  const isEnduranceOrFatLoss =
+    goalLower.includes('resistencia') ||
+    goalLower.includes('grasa') ||
+    goalLower.includes('cintura') ||
+    goalLower.includes('tonificar') ||
+    goalLower.includes('condicion') ||
+    goalLower.includes('general');
 
   // Determine optimal split architecture based on days available & primary goal
   let splitTemplates: Array<{ title: string; focus: MuscleGroup[] }> = [];
@@ -638,16 +757,28 @@ export function generatePersonalizedPlan(
     splitType = 'Empuje / Tracción / Pierna y Core (3 Días)';
     splitTemplates = [
       { title: 'Entrenamiento 1: Pecho, hombros y tríceps', focus: ['Pecho', 'Hombros', 'Brazos'] },
-      { title: 'Entrenamiento 2: Espalda y bíceps', focus: ['Espalda', 'Brazos', 'Abdominales'] },
-      { title: 'Entrenamiento 3: Piernas y glúteos', focus: ['Piernas', 'Glúteos', 'Abdominales'] },
+      { title: 'Entrenamiento 2: Espalda, bíceps y core', focus: ['Espalda', 'Brazos', 'Abdominales'] },
+      {
+        title: isEnduranceOrFatLoss
+          ? 'Entrenamiento 3: Piernas, glúteos y acondicionamiento'
+          : 'Entrenamiento 3: Piernas y glúteos',
+        focus: isEnduranceOrFatLoss ? ['Piernas', 'Glúteos', 'Funcional', 'Cardio'] : ['Piernas', 'Glúteos', 'Abdominales'],
+      },
     ];
   } else if (daysCount === 4) {
     splitType = 'Torso / Pierna / Empuje / Tracción (4 Días)';
     splitTemplates = [
       { title: 'Entrenamiento 1: Pecho, hombros y tríceps', focus: ['Pecho', 'Hombros', 'Brazos'] },
-      { title: 'Entrenamiento 2: Espalda y bíceps', focus: ['Espalda', 'Brazos'] },
-      { title: 'Entrenamiento 3: Piernas y glúteos', focus: ['Piernas', 'Glúteos'] },
-      { title: 'Entrenamiento 4: Torso metabólico y abdomen', focus: ['Pecho', 'Espalda', 'Abdominales'] },
+      { title: 'Entrenamiento 2: Espalda y bíceps', focus: ['Espalda', 'Brazos', 'Hombros'] },
+      { title: 'Entrenamiento 3: Piernas y glúteos', focus: ['Piernas', 'Glúteos', 'Abdominales'] },
+      {
+        title: isEnduranceOrFatLoss
+          ? 'Entrenamiento 4: Torso metabólico, funcional y abdomen'
+          : 'Entrenamiento 4: Torso, hombro y abdomen',
+        focus: isEnduranceOrFatLoss
+          ? ['Pecho', 'Espalda', 'Funcional', 'Abdominales']
+          : ['Pecho', 'Espalda', 'Hombros', 'Abdominales'],
+      },
     ];
   } else {
     splitType = 'Hipertrofia Especializada 5 Días (PPL + Torso/Pierna)';
@@ -656,24 +787,21 @@ export function generatePersonalizedPlan(
       { title: 'Entrenamiento 2: Espalda y bíceps', focus: ['Espalda', 'Brazos'] },
       { title: 'Entrenamiento 3: Piernas y glúteos', focus: ['Piernas', 'Glúteos'] },
       { title: 'Entrenamiento 4: Pecho, espalda y brazos', focus: ['Pecho', 'Espalda', 'Brazos'] },
-      { title: 'Entrenamiento 5: Piernas y abdomen', focus: ['Piernas', 'Glúteos', 'Abdominales'] },
+      {
+        title: 'Entrenamiento 5: Piernas, abdomen y funcional',
+        focus: ['Piernas', 'Glúteos', 'Abdominales', 'Funcional'],
+      },
     ];
     if (daysCount === 6) {
       splitTemplates.push({
-        title: 'Entrenamiento 6: Hombros, brazos y core estabilizador',
-        focus: ['Hombros', 'Brazos', 'Abdominales'],
+        title: 'Entrenamiento 6: Hombros, core y acondicionamiento',
+        focus: ['Hombros', 'Brazos', 'Abdominales', 'Cardio'],
       });
     }
   }
 
   // Rep & Rest calibration according to primary goal (Section 9)
-  const goalLower = (assessment.primaryGoal || '').toLowerCase();
   const isStrength = goalLower.includes('fuerza');
-  const isEnduranceOrFatLoss =
-    goalLower.includes('resistencia') ||
-    goalLower.includes('grasa') ||
-    goalLower.includes('cintura') ||
-    goalLower.includes('tonificar');
 
   const targetRepsModifier = isStrength ? -2 : isEnduranceOrFatLoss ? 3 : 0;
   const restModifier = isStrength ? 30 : isEnduranceOrFatLoss ? -15 : 0;
@@ -685,10 +813,12 @@ export function generatePersonalizedPlan(
     ? `Moderada-Alta · RIR ${targetRir - 1}-${targetRir} (RPE ${targetRpe} — Densidad Metabólica)`
     : `Óptima Hipertrofia · RIR ${targetRir} (RPE ${targetRpe} — 2 reps en reserva)`;
 
-  const exercisesPerSession = assessment.minutesPerSession >= 60 ? 4 : 3;
+  const exercisesPerSession =
+    assessment.minutesPerSession >= 75 ? 5 : assessment.minutesPerSession >= 60 ? 4 : 3;
 
   // Map across the 7 days of the week respecting preferred rest days
   const days: WorkoutDayPlan[] = [];
+  const usedIdsThisWeek = new Set<string>();
   let trainingIndex = 0;
 
   for (let i = 0; i < 7; i++) {
@@ -715,10 +845,19 @@ export function generatePersonalizedPlan(
       const availablePool = filterCompatibleExercises(
         template.focus,
         assessment,
-        safety.contraindicatedKeywords
+        safety.contraindicatedKeywords,
+        preferences
       );
 
-      const selectedExercises = availablePool.slice(0, exercisesPerSession);
+      const selectedExercises = selectBalancedSessionExercises(
+        availablePool,
+        template.focus,
+        exercisesPerSession,
+        usedIdsThisWeek,
+        memoryMap,
+        preferences
+      );
+
       const plannedExercises: PlannedExerciseItem[] = selectedExercises.map((ex) => {
         const spec = getExerciseEquipmentSpec(ex);
         const mem = memoryMap.get(ex.id);
@@ -726,8 +865,11 @@ export function generatePersonalizedPlan(
           assessment.experienceLevel === 'principiante'
             ? Math.max(2, ex.defaultSets - 1)
             : ex.defaultSets;
-        const reps = Math.max(5, ex.defaultReps + targetRepsModifier);
-        const restSeconds = Math.max(45, ex.defaultRestSeconds + restModifier);
+        const reps =
+          ex.muscleGroup === 'Cardio' || ex.muscleGroup === 'Movilidad'
+            ? ex.defaultReps
+            : Math.max(5, ex.defaultReps + targetRepsModifier);
+        const restSeconds = Math.max(30, ex.defaultRestSeconds + restModifier);
 
         const recommendedWeightKg = mem
           ? mem.nextRecommendedWeightKg
@@ -737,7 +879,9 @@ export function generatePersonalizedPlan(
         const formattedWeightText = formatExerciseWeightText(recommendedWeightKg, spec);
         const whenToProgressRule =
           spec.weightUnitType === 'peso_corporal_lastrado'
-            ? `Aumenta +2 repeticiones o añade +${spec.equipmentIncrementKg} kg de lastre cuando completes las ${sets} series de ${reps} reps con RIR 2.`
+            ? spec.equipmentIncrementKg > 0
+              ? `Aumenta +2 repeticiones o añade +${spec.equipmentIncrementKg} kg de lastre cuando completes las ${sets} series de ${reps} reps con RIR 2.`
+              : `Progresa manteniendo técnica fluida durante las ${sets} series × ${reps} reps/s.`
             : `Incrementa +${spec.equipmentIncrementKg} kg (${spec.weightUnitLabel}) en la siguiente sesión solo cuando completes las ${sets} series × ${reps} reps con RIR ${targetRir} y técnica limpia.`;
 
         return {

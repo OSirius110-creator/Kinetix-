@@ -1,11 +1,13 @@
 import {
   BodyMeasurementEntry,
+  ExercisePreferenceState,
   NotificationPreferences,
   ProgressPhotoEntry,
   UserAssessment,
   WeeklyTrainingPlan,
   WorkoutSessionLog,
 } from '../types/fitness';
+import { createDefaultExercisePreferenceState } from './substitutionEngine';
 import {
   FoodDatabaseItem,
   HydrationDayLog,
@@ -57,6 +59,7 @@ export const ACCOUNT_BASE_STORAGE_KEYS = {
   SHOPPING_LIST: 'kinetix_shopping_list_v1',
   CUSTOM_FOODS: 'kinetix_custom_foods_v1',
   NUTRITION_NOTIFICATIONS: 'kinetix_nutrition_notifications_v1',
+  EXERCISE_PREFERENCES: 'kinetix_exercise_preferences_v1',
 } as const;
 
 export interface ActiveAccountMeta {
@@ -99,6 +102,7 @@ export interface BlankAccountState {
   shoppingList: ShoppingListItem[];
   customFoods: FoodDatabaseItem[];
   nutritionNotifPrefs: NutritionNotificationPreferences;
+  exercisePreferences: ExercisePreferenceState;
 }
 
 const DEFAULT_BLANK_NOTIFICATION_PREFS: NotificationPreferences = {
@@ -310,6 +314,7 @@ export function createBlankAccountState(
       ...DEFAULT_BLANK_NUTRITION_NOTIF_PREFS,
       categories: { ...DEFAULT_BLANK_NUTRITION_NOTIF_PREFS.categories },
     },
+    exercisePreferences: createDefaultExercisePreferenceState(),
   };
 }
 

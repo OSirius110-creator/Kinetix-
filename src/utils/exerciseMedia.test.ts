@@ -1,22 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EXERCISE_LIBRARY } from '../data/exercises';
-import { EXERCISE_MEDIA_CATALOG, getExerciseMediaAsset } from '../data/exerciseMediaCatalog';
+import { BASE_EXERCISE_LIBRARY, EXERCISE_LIBRARY } from '../data/exercises';
+import { EXPANDED_EXERCISE_DEFINITIONS } from '../data/exercisesExpanded';
+import {
+  EXERCISE_MEDIA_CATALOG,
+  VERIFIED_MEDIA_CATALOG,
+  getExerciseMediaAsset,
+} from '../data/exerciseMediaCatalog';
 import {
   getExerciseMuscleMap,
   resolveExercisePlaybackSource,
 } from './exerciseMedia';
 
-test('Every exercise in EXERCISE_LIBRARY has a unique entry in EXERCISE_MEDIA_CATALOG', () => {
+test('Expanded catalog merges cleanly with base library (16 + 109 = 125 unique exercises)', () => {
+  assert.equal(BASE_EXERCISE_LIBRARY.length, 16);
+  assert.equal(EXPANDED_EXERCISE_DEFINITIONS.length, 109);
+  assert.equal(EXERCISE_LIBRARY.length, 125);
+
+  const uniqueIds = new Set(EXERCISE_LIBRARY.map((e) => e.id));
+  assert.equal(uniqueIds.size, EXERCISE_LIBRARY.length);
+});
+
+test('Every exercise in EXERCISE_LIBRARY has a unique entry in VERIFIED_MEDIA_CATALOG', () => {
   for (const ex of EXERCISE_LIBRARY) {
-    const asset = EXERCISE_MEDIA_CATALOG[ex.id];
+    const asset = VERIFIED_MEDIA_CATALOG[ex.id];
     assert.ok(asset, `Missing media catalog entry for ${ex.id}`);
     assert.equal(asset.exerciseId, ex.id);
     assert.ok(asset.resourceId.length > 0);
   }
 });
 
-test('Verified animated media URLs are strictly 1-to-1 with zero reuse across distinct exercises', () => {
+test('All 109 newly added exercises have verified movement-exact animated demonstrations with zero URL reuse', () => {
   const seenUrls = new Map<string, string>();
   const seenResourceIds = new Set<string>();
 
@@ -41,8 +55,14 @@ test('Verified animated media URLs are strictly 1-to-1 with zero reuse across di
     }
   }
 
-  // Verify expected verified real animated demonstrations count (14 verified, 2 honest fallbacks)
-  assert.equal(seenUrls.size, 14);
+  for (const newEx of EXPANDED_EXERCISE_DEFINITIONS) {
+    const asset = getExerciseMediaAsset(newEx);
+    assert.equal(asset.verifiedForMovement, true, `New exercise ${newEx.id} lacks verified animation`);
+    assert.ok(asset.mediaUrl && asset.mediaUrl.startsWith('https://'), `Invalid URL for ${newEx.id}`);
+  }
+
+  // 14 verified base + 109 verified expanded = 123 unique animated demonstrations
+  assert.equal(seenUrls.size, 123);
 });
 
 test('Leg exercises (Squat, RDL, Bulgarian Split Squat, Hip Thrust) each have distinct videos', () => {
@@ -94,7 +114,7 @@ test('Exercises without verified external animation honestly stay static_fallbac
   }
 });
 
-test('Anatomical muscle mapper stays faithful to each exercise muscle group', () => {
+test('Anatomical muscle mapper highlights faithful target zones including posterior calves (gemelos)', () => {
   const bench = EXERCISE_LIBRARY.find((e) => e.id === 'press-banca-plano-barra')!;
   const benchMap = getExerciseMuscleMap(bench);
   assert.ok(benchMap.primaryZones.includes('pectoral_esternal'));
@@ -105,4 +125,10 @@ test('Anatomical muscle mapper stays faithful to each exercise muscle group', ()
   assert.ok(rdlMap.primaryZones.includes('isquiosurales'));
   assert.ok(rdlMap.primaryZones.includes('gluteo_mayor'));
   assert.equal(rdlMap.preferredView, 'back');
+
+  const calfEx = EXERCISE_LIBRARY.find(
+    (e) => e.muscleGroup === 'Piernas' && getExerciseMediaAsset(e).anatomy.primaryZones.includes('gemelos')
+  );
+  assert.ok(calfEx, 'Expected at least one expanded calf exercise mapped to gemelos');
+  assert.ok(getExerciseMuscleMap(calfEx).primaryZones.includes('gemelos'));
 });

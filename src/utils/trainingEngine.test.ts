@@ -193,3 +193,33 @@ test('applyIntelligentPlanAdaptation blocks load increases when fatigue or pain 
   assert.ok(firstExAfter.restSeconds > firstExBefore.restSeconds);
   assert.equal(adaptedWithFatigue.adaptationHistory.length, 1);
 });
+
+test('getExerciseEquipmentSpec identifies kettlebells, multipower, and cardio/mobility cleanly', () => {
+  const kb = EXERCISE_LIBRARY.find((e) => e.equipmentTypeTag === 'kettlebell')!;
+  const mp = EXERCISE_LIBRARY.find((e) => e.equipmentTypeTag === 'multipower')!;
+  const cardio = EXERCISE_LIBRARY.find((e) => e.muscleGroup === 'Cardio')!;
+
+  assert.equal(getExerciseEquipmentSpec(kb).shortUnitBadge, 'Kettlebell');
+  assert.equal(getExerciseEquipmentSpec(mp).shortUnitBadge, 'Multipower');
+  assert.equal(getExerciseEquipmentSpec(cardio).equipmentIncrementKg, 0);
+  assert.equal(getExerciseEquipmentSpec(cardio).shortUnitBadge, 'Cardio / Tiempo');
+});
+
+test('generatePersonalizedPlan balances multiple muscle groups per session without repeating exercises across the week', () => {
+  const { assessment, sessions } = createDemoSeedState();
+  const plan = generatePersonalizedPlan(assessment, sessions);
+  const trainingDays = plan.days.filter((d) => !d.isRestDay);
+
+  const day1Groups = new Set(
+    trainingDays[0].exercises.map((item) => EXERCISE_LIBRARY.find((e) => e.id === item.exerciseId)!.muscleGroup)
+  );
+  assert.ok(day1Groups.size >= 2, 'Day 1 should cover multiple focus groups rather than only chest');
+
+  const allExerciseIds = trainingDays.flatMap((d) => d.exercises.map((e) => e.exerciseId));
+  assert.equal(
+    new Set(allExerciseIds).size,
+    allExerciseIds.length,
+    'Expanded catalog should avoid repeating identical exercises across days in the same week'
+  );
+});
+

@@ -5,12 +5,19 @@ import {
   BodyMeasurementEntry,
   DefinitiveAIAnalysis,
   ExerciseDefinition,
+  ExercisePreferenceState,
   NotificationPreferences,
   ProgressPhotoEntry,
+  SubstitutionReason,
   UserAssessment,
   WeeklyTrainingPlan,
   WorkoutSessionLog,
 } from './types/fitness';
+import {
+  applyTargetedSlotSubstitution,
+  createDefaultExercisePreferenceState,
+  recordAcceptedExercise,
+} from './utils/substitutionEngine';
 import {
   FoodDatabaseItem,
   HydrationDayLog,
@@ -262,6 +269,15 @@ export default function App() {
     }
   );
 
+  const [exercisePreferences, setExercisePreferences] = useState<ExercisePreferenceState>(() => {
+    try {
+      const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.EXERCISE_PREFERENCES));
+      return raw ? JSON.parse(raw) : createDefaultExercisePreferenceState();
+    } catch {
+      return createDefaultExercisePreferenceState();
+    }
+  });
+
   const [inspectedExercise, setInspectedExercise] = useState<ExerciseDefinition | null>(null);
   const [isAICoachOpen, setIsAICoachOpen] = useState(false);
   const [aiCoachPrompt, setAiCoachPrompt] = useState<string | undefined>(undefined);
@@ -333,6 +349,10 @@ export default function App() {
         getAccountScopedStorageKey(STORAGE_KEYS.NUTRITION_NOTIFICATIONS, uid),
         JSON.stringify(nutritionNotifPrefs)
       );
+      localStorage.setItem(
+        getAccountScopedStorageKey(STORAGE_KEYS.EXERCISE_PREFERENCES, uid),
+        JSON.stringify(exercisePreferences)
+      );
     } catch {
       // Storage quota safeguard
     }
@@ -355,6 +375,7 @@ export default function App() {
             nutritionalTargets,
             foodLogs,
             hydrationLogs,
+            exercisePreferences,
           },
         }),
       }).catch(() => {});
@@ -378,6 +399,7 @@ export default function App() {
     shoppingList,
     customFoods,
     nutritionNotifPrefs,
+    exercisePreferences,
   ]);
 
   // Subscribe to Firebase Auth
@@ -436,7 +458,7 @@ export default function App() {
   }, [notificationPrefs, nutritionNotifPrefs]);
 
   const handleCompleteAssessment = async (completedAssessment: UserAssessment) => {
-    const newPlan = generatePersonalizedPlan(completedAssessment, sessions);
+    const newPlan = generatePersonalizedPlan(completedAssessment, sessions, 1.0, exercisePreferences);
 
     // Sync initial measurement entry if updated
     const initialMeasEntry: BodyMeasurementEntry = {
@@ -588,7 +610,12 @@ export default function App() {
     const targetKcal = Math.max(1200, nutritionalTargets.targetCalories);
     const energyRatio = intake.calories > 0 ? intake.calories / targetKcal : 1.0;
 
-    const recalibratedPlan = generatePersonalizedPlan(assessment, nextSessions, energyRatio);
+    const recalibratedPlan = generatePersonalizedPlan(
+      assessment,
+      nextSessions,
+      energyRatio,
+      exercisePreferences
+    );
     setPlan((prev) => ({
       ...recalibratedPlan,
       weekNumber: prev.weekNumber,
@@ -637,6 +664,37 @@ export default function App() {
     setPlan(adapted);
     if (firebaseUser) {
       await syncProfileToFirestore(assessment, adapted);
+    }
+  };
+
+  const handleAcceptPlanExercise = (dayId: string, slotIndex: number, exerciseId: string) => {
+    setExercisePreferences((prev) => recordAcceptedExercise(prev, dayId, slotIndex, exerciseId));
+  };
+
+  const handleSubstitutePlanExercise = async (params: {
+    dayId: string;
+    slotIndex: number;
+    replacementExercise: ExerciseDefinition;
+    reason: SubstitutionReason;
+    customNote?: string;
+    aiExplanation?: string;
+  }) => {
+    const { updatedPlan, updatedPreferences } = applyTargetedSlotSubstitution({
+      plan,
+      dayId: params.dayId,
+      slotIndex: params.slotIndex,
+      replacementExercise: params.replacementExercise,
+      reason: params.reason,
+      assessment,
+      preferences: exercisePreferences,
+      sessions,
+      customNote: params.customNote,
+      aiExplanation: params.aiExplanation,
+    });
+    setPlan(updatedPlan);
+    setExercisePreferences(updatedPreferences);
+    if (firebaseUser) {
+      await syncProfileToFirestore(assessment, updatedPlan);
     }
   };
 
@@ -809,6 +867,7 @@ export default function App() {
     setShoppingList(blank.shoppingList);
     setCustomFoods(blank.customFoods); // []
     setNutritionNotifPrefs(blank.nutritionNotifPrefs);
+    setExercisePreferences(blank.exercisePreferences);
 
     // 4. Reset AI Coach conversation memory and launch Initial Assessment as first-time user
     setAccountInstanceKey((prev) => prev + 1);
@@ -917,8 +976,11 @@ export default function App() {
               assessment={assessment}
               plan={plan}
               sessions={sessions}
+              exercisePreferences={exercisePreferences}
               onSaveSession={handleSaveWorkoutSession}
               onInspectExercise={(ex) => setInspectedExercise(ex)}
+              onAcceptPlanExercise={handleAcceptPlanExercise}
+              onSubstitutePlanExercise={handleSubstitutePlanExercise}
               onOpenAICoach={(prompt) => {
                 setAiCoachPrompt(prompt);
                 setIsAICoachOpen(true);
@@ -981,7 +1043,7 @@ export default function App() {
               avatarUrl={avatarUrl}
               onUpdateAvatar={setAvatarUrl}
               onUpdateAssessment={(updated) => {
-                const updatedPlan = generatePersonalizedPlan(updated);
+                const updatedPlan = generatePersonalizedPlan(updated, sessions, 1.0, exercisePreferences);
                 const updatedTargets = calculateNutritionalTargets(
                   updated,
                   nutritionAssessment

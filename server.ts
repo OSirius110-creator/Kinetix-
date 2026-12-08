@@ -836,6 +836,73 @@ REGLA DE SEGURIDAD: No afirmes deficiencias nutricionales clínicas ni diagnosti
     }
   });
 
+  // 7. SUSTITUCIÓN INTELIGENTE DE EJERCICIO (Estrictamente restringida a IDs verificados)
+  app.post('/api/ai/substitute-exercise', async (req, res) => {
+    try {
+      const { currentExercise, reasonLabel, athleteSummary, candidates } = req.body ?? {};
+      const validCandidates = Array.isArray(candidates) ? candidates : [];
+      if (validCandidates.length === 0) {
+        res.status(400).json({ error: 'Se requiere al menos un candidato verificado.' });
+        return;
+      }
+
+      const ai = getAiClient();
+      const candidateIds = validCandidates.map((c: { id: string }) => c.id);
+
+      const prompt = `Eres el motor biomecánico de KINETIX AI.
+El atleta solicita cambiar el ejercicio "${currentExercise?.name}" (Grupo: ${currentExercise?.muscleGroup}, Patrón: ${currentExercise?.movementPattern || 'general'}) por el motivo: "${reasonLabel}".
+
+PERFIL DEL ATLETA:
+${JSON.stringify(athleteSummary || {}, null, 2)}
+
+CANDIDATOS VERIFICADOS DISPONIBLES (DEBES ELEGIR UNO DE ESTOS IDs EXACTOS):
+${JSON.stringify(validCandidates, null, 2)}
+
+Elige estrictamente el mejor ID de reemplazo entre los candidatos listados y redacta una explicación biomecánica breve en español (máximo 2 frases) de por qué encaja mejor con su motivo y perfil.`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: prompt,
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              selectedExerciseId: { type: Type.STRING },
+              explanation: { type: Type.STRING },
+              cautionNote: { type: Type.STRING },
+            },
+            required: ['selectedExerciseId', 'explanation'],
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{}').trim());
+      const safeId = candidateIds.includes(parsed.selectedExerciseId)
+        ? parsed.selectedExerciseId
+        : candidateIds[0];
+
+      res.json({
+        selectedExerciseId: safeId,
+        explanation:
+          parsed.explanation ||
+          'Alternativa seleccionada por equivalencia muscular y compatibilidad con tu perfil.',
+        cautionNote: parsed.cautionNote || '',
+      });
+    } catch {
+      // Deterministic safe fallback to top candidate when API key is missing or offline
+      const firstCandidate = Array.isArray(req.body?.candidates) ? req.body.candidates[0] : null;
+      res.json({
+        selectedExerciseId: firstCandidate?.id || null,
+        explanation:
+          firstCandidate?.rationale ||
+          'Alternativa seleccionada por equivalencia muscular y compatibilidad biomecánica.',
+        cautionNote: '',
+      });
+    }
+  });
+
   const distPath = path.resolve(__dirname, 'dist');
   const isProd = process.env.NODE_ENV === 'production' && fs.existsSync(distPath);
 

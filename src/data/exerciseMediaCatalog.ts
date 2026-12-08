@@ -20,7 +20,8 @@ export type AnatomyZoneId =
   | 'gluteo_mayor'
   | 'gluteo_medio'
   | 'aductores'
-  | 'flexores_cadera';
+  | 'flexores_cadera'
+  | 'gemelos';
 
 export type ExerciseMediaType = 'video_mp4' | 'video_webm' | 'gif' | 'static_fallback';
 
@@ -344,9 +345,16 @@ export const EXERCISE_MEDIA_CATALOG: Record<string, ExerciseMediaAsset> = {
   },
 };
 
+import { EXPANDED_MEDIA_CATALOG } from './exercisesExpanded';
+
+export const VERIFIED_MEDIA_CATALOG: Record<string, ExerciseMediaAsset> = {
+  ...EXERCISE_MEDIA_CATALOG,
+  ...EXPANDED_MEDIA_CATALOG,
+};
+
 export function getExerciseMediaAsset(exercise: ExerciseDefinition): ExerciseMediaAsset {
   return (
-    EXERCISE_MEDIA_CATALOG[exercise.id] || {
+    VERIFIED_MEDIA_CATALOG[exercise.id] || {
       exerciseId: exercise.id,
       resourceId: `fallback-${exercise.id}`,
       mediaType: 'static_fallback',

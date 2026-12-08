@@ -84,6 +84,7 @@ export const AnatomicalMuscleDiagram: React.FC<AnatomicalMuscleDiagramProps> = (
         'isquiosurales',
         'gluteo_mayor',
         'gluteo_medio',
+        'gemelos',
       ].includes(z)
     );
 
@@ -361,6 +362,16 @@ export const AnatomicalMuscleDiagram: React.FC<AnatomicalMuscleDiagramProps> = (
             <path
               d="M122 197 Q108 202 96 201 L100 245 L119 245 Q125 220 122 197 Z"
               {...getZoneStyle('isquiosurales')}
+            />
+
+            {/* Gemelos / Pantorrillas (Gastrocnemio y Sóleo) */}
+            <path
+              d="M61 250 Q56 270 63 295 L75 295 Q80 270 78 250 Z"
+              {...getZoneStyle('gemelos')}
+            />
+            <path
+              d="M119 250 Q124 270 117 295 L105 295 Q100 270 102 250 Z"
+              {...getZoneStyle('gemelos')}
             />
           </svg>
           <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 mt-1">

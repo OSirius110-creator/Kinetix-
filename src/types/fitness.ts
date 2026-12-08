@@ -5,9 +5,46 @@ export type MuscleGroup =
   | 'Brazos'
   | 'Piernas'
   | 'Glúteos'
-  | 'Abdominales';
+  | 'Abdominales'
+  | 'Funcional'
+  | 'Cardio'
+  | 'Movilidad';
 
 export type ExperienceLevel = 'principiante' | 'intermedio' | 'avanzado';
+
+export type MovementPattern =
+  | 'empuje_horizontal'
+  | 'empuje_vertical'
+  | 'traccion_horizontal'
+  | 'traccion_vertical'
+  | 'bisagra_cadera'
+  | 'dominante_rodilla'
+  | 'unilateral_pierna'
+  | 'abduccion_aduccion_cadera'
+  | 'aislamiento_biceps'
+  | 'aislamiento_triceps'
+  | 'aislamiento_hombro'
+  | 'flexion_pantorrilla'
+  | 'anti_extension_core'
+  | 'flexion_core'
+  | 'acondicionamiento'
+  | 'movilidad_estabilidad';
+
+export type ExerciseMovementType =
+  | 'compuesto'
+  | 'aislamiento'
+  | 'funcional'
+  | 'cardio'
+  | 'movilidad';
+
+export type ExerciseEquipmentCategoryTag =
+  | 'maquina'
+  | 'polea'
+  | 'peso_libre'
+  | 'kettlebell'
+  | 'multipower'
+  | 'peso_corporal'
+  | 'cardio_funcional';
 
 export type BiomechanicalAnimationKey =
   | 'incline_dumbbell_press'
@@ -25,15 +62,25 @@ export type BiomechanicalAnimationKey =
   | 'hip_thrust'
   | 'glute_bridge'
   | 'hanging_leg_raise'
-  | 'plank_core';
+  | 'plank_core'
+  | 'expanded_catalog';
 
 export interface ExerciseDefinition {
   id: string;
   name: string;
+  alternativeNames?: string[];
+  internationalName?: string;
   muscleGroup: MuscleGroup;
+  subGroup?: string;
   primaryMuscles: string[];
   secondaryMuscles: string[];
   equipmentRequired: string[];
+  equipmentTypeTag?: ExerciseEquipmentCategoryTag;
+  movementType?: ExerciseMovementType;
+  movementPattern?: MovementPattern;
+  difficulty?: ExperienceLevel;
+  isUnilateral?: boolean;
+  executionTrajectory?: string;
   imageUrl: string;
   animationKey: BiomechanicalAnimationKey;
   startingPosition: string;
@@ -43,11 +90,45 @@ export interface ExerciseDefinition {
   technicalTips: string[];
   variants: string[];
   beginnerAlternatives: string[];
+  equivalentExerciseIds?: string[];
   defaultSets: number;
   defaultReps: number;
   baseWeightFactor: number; // multiplier of body weight for orientative initial load
   defaultRestSeconds: number;
   contraindicatedFor: string[]; // e.g., ['hombro', 'lumbar', 'rodilla', 'muñeca']
+}
+
+export type ExerciseDecisionStatus = 'pendiente' | 'aceptado' | 'sustituido';
+
+export type SubstitutionReason =
+  | 'no_me_gusta'
+  | 'sin_maquina'
+  | 'muy_dificil'
+  | 'incomodo_o_dolor'
+  | 'otra_variante'
+  | 'mas_variedad';
+
+export interface SubstitutionHistoryEntry {
+  id: string;
+  dateStr: string;
+  dayId: string;
+  fromExerciseId: string;
+  fromExerciseName: string;
+  toExerciseId: string;
+  toExerciseName: string;
+  reason: SubstitutionReason;
+  note?: string;
+  setsAdjusted?: boolean;
+}
+
+export interface ExercisePreferenceState {
+  acceptedExerciseIds: string[];
+  rejectedExerciseIds: string[];
+  avoidedExerciseIds: string[];
+  temporaryDiscomfortIds: string[];
+  preferredEquipmentTags: string[];
+  planSlotDecisions: Record<string, ExerciseDecisionStatus>; // key: `${dayId}::${slotIndex}`
+  substitutionHistory: SubstitutionHistoryEntry[];
 }
 
 export interface BodyMeasurements {

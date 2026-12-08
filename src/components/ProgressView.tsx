@@ -252,6 +252,9 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
       Piernas: 0,
       Glúteos: 0,
       Abdominales: 0,
+      Funcional: 0,
+      Cardio: 0,
+      Movilidad: 0,
     };
     stats.muscleGroupStats.forEach((m) => {
       map[m.muscleGroup] = m.completedSets;

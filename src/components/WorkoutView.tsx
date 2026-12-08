@@ -18,19 +18,28 @@ import {
   Utensils,
 } from 'lucide-react';
 import {
-  ALL_MUSCLE_GROUPS,
+  ALL_EXERCISE_CATEGORIES,
   EXERCISE_LIBRARY,
   getWorkoutAnatomyImage,
 } from '../data/exercises';
 import {
   ExerciseDefinition,
+  ExercisePreferenceState,
   LoggedExerciseRecord,
   MuscleGroup,
   SetDifficultyRating,
+  SubstitutionReason,
   UserAssessment,
   WeeklyTrainingPlan,
   WorkoutSessionLog,
 } from '../types/fitness';
+import { matchesCatalogSearch } from '../utils/exerciseCatalogFilter';
+import {
+  createDefaultExercisePreferenceState,
+  getSlotDecisionKey,
+  recommendSubstituteExercises,
+  SUBSTITUTION_REASON_OPTIONS,
+} from '../utils/substitutionEngine';
 import {
   buildExerciseMemoryMap,
   evaluateCompletedSet,
@@ -44,8 +53,18 @@ interface WorkoutViewProps {
   assessment: UserAssessment;
   plan: WeeklyTrainingPlan;
   sessions: WorkoutSessionLog[];
+  exercisePreferences?: ExercisePreferenceState;
   onSaveSession: (session: WorkoutSessionLog) => void;
   onInspectExercise: (exercise: ExerciseDefinition) => void;
+  onAcceptPlanExercise?: (dayId: string, slotIndex: number, exerciseId: string) => void;
+  onSubstitutePlanExercise?: (params: {
+    dayId: string;
+    slotIndex: number;
+    replacementExercise: ExerciseDefinition;
+    reason: SubstitutionReason;
+    customNote?: string;
+    aiExplanation?: string;
+  }) => void;
   onOpenAICoach: (initialPrompt?: string) => void;
   onOpenAssessment: () => void;
   onOpenNutrition?: () => void;
@@ -57,12 +76,19 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
   assessment,
   plan,
   sessions,
+  exercisePreferences,
   onSaveSession,
   onInspectExercise,
+  onAcceptPlanExercise,
+  onSubstitutePlanExercise,
   onOpenAICoach,
   onOpenAssessment,
   onOpenNutrition,
 }) => {
+  const safePreferences = useMemo(
+    () => exercisePreferences ?? createDefaultExercisePreferenceState(),
+    [exercisePreferences]
+  );
   const trainingDays = useMemo(
     () => plan.days.filter((d) => !d.isRestDay && d.exercises.length > 0),
     [plan.days]
@@ -83,8 +109,14 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
     'none' | 'replace' | 'history' | 'options'
   >('none');
 
-  // Replacement overrides per exercise index in current workout
+  // Replacement overrides per exercise index in current workout (local fallback if callback absent)
   const [exerciseOverrides, setExerciseOverrides] = useState<Record<number, string>>({});
+  const [substitutionReason, setSubstitutionReason] = useState<SubstitutionReason>('otra_variante');
+  const [aiSubstitutePick, setAiSubstitutePick] = useState<{
+    exerciseId: string;
+    explanation: string;
+  } | null>(null);
+  const [loadingAiSubstitute, setLoadingAiSubstitute] = useState<boolean>(false);
 
   // Live session execution state
   const [sessionActive, setSessionActive] = useState<boolean>(false);
@@ -122,39 +154,57 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
     [sessions, assessment]
   );
 
-  // Initialize loggedExercises whenever selectedDay or overrides change
+  // Reset local overrides when switching day
   useEffect(() => {
-    const initial: LoggedExerciseRecord[] = selectedDay.exercises.map((ex, idx) => {
-      const overrideId = exerciseOverrides[idx];
-      const def = overrideId
-        ? EXERCISE_LIBRARY.find((e) => e.id === overrideId)
-        : EXERCISE_LIBRARY.find((e) => e.id === ex.exerciseId);
-      const effectiveDef = def || EXERCISE_LIBRARY[0];
-      const effectiveWeight =
-        overrideId && def
-          ? Math.max(
-              0,
-              Math.round(assessment.currentWeightKg * def.baseWeightFactor * 2) / 2
-            )
-          : ex.recommendedWeightKg;
+    setExerciseOverrides({});
+    setAiSubstitutePick(null);
+  }, [selectedDayId]);
 
-      return {
-        exerciseId: effectiveDef.id,
-        exerciseName: effectiveDef.name,
-        muscleGroup: effectiveDef.muscleGroup,
-        restSeconds: ex.restSeconds,
-        sets: Array.from({ length: ex.targetSets }, (_, i) => ({
-          setNumber: i + 1,
-          reps: ex.targetReps,
-          weightKg: effectiveWeight,
-          completed: false,
-          rpe: ex.targetRpe ?? 8,
-          rir: ex.targetRir ?? 2,
-          difficulty: 'esperada' as SetDifficultyRating,
-        })),
-      };
-    });
-    setLoggedExercises(initial);
+  // Initialize or selectively update loggedExercises when selectedDay or overrides change
+  // Preserves already-logged sets for unmodified exercises in the same workout day
+  useEffect(() => {
+    setLoggedExercises((prevLogged) =>
+      selectedDay.exercises.map((ex, idx) => {
+        const overrideId = exerciseOverrides[idx];
+        const def = overrideId
+          ? EXERCISE_LIBRARY.find((e) => e.id === overrideId)
+          : EXERCISE_LIBRARY.find((e) => e.id === ex.exerciseId);
+        const effectiveDef = def || EXERCISE_LIBRARY[0];
+
+        const existingSlot = prevLogged[idx];
+        if (
+          prevLogged.length === selectedDay.exercises.length &&
+          existingSlot &&
+          existingSlot.exerciseId === effectiveDef.id
+        ) {
+          return existingSlot;
+        }
+
+        const effectiveWeight =
+          overrideId && def
+            ? Math.max(
+                0,
+                Math.round(assessment.currentWeightKg * def.baseWeightFactor * 2) / 2
+              )
+            : ex.recommendedWeightKg;
+
+        return {
+          exerciseId: effectiveDef.id,
+          exerciseName: effectiveDef.name,
+          muscleGroup: effectiveDef.muscleGroup,
+          restSeconds: ex.restSeconds,
+          sets: Array.from({ length: ex.targetSets }, (_, i) => ({
+            setNumber: i + 1,
+            reps: ex.targetReps,
+            weightKg: effectiveWeight,
+            completed: false,
+            rpe: ex.targetRpe ?? 8,
+            rir: ex.targetRir ?? 2,
+            difficulty: 'esperada' as SetDifficultyRating,
+          })),
+        };
+      })
+    );
     setPendingCalibrationSetIdx(null);
     setLastSetFeedbackMessage(null);
   }, [selectedDay, exerciseOverrides, assessment.currentWeightKg]);
@@ -209,14 +259,122 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
 
   const currentMemory = exerciseMemoryMap.get(currentExerciseDef.id);
 
-  // Compatible replacement exercises (same muscle group)
-  const compatibleReplacements = useMemo(() => {
-    return EXERCISE_LIBRARY.filter(
-      (e) =>
-        e.muscleGroup === currentExerciseDef.muscleGroup &&
-        e.id !== currentExerciseDef.id
-    );
-  }, [currentExerciseDef]);
+  // Intelligent verified replacement candidates ranked by reason, biomechanics & profile
+  const substituteCandidates = useMemo(() => {
+    const otherPlanIds = selectedDay.exercises
+      .filter((_, i) => i !== activeExerciseIdx)
+      .map((e, i) => exerciseOverrides[i] || e.exerciseId);
+    return recommendSubstituteExercises({
+      currentExercise: currentExerciseDef,
+      assessment,
+      preferences: safePreferences,
+      reason: substitutionReason,
+      sessions,
+      slotPrescribedItem: currentPrescribedExercise,
+      excludeIds: otherPlanIds,
+      limit: 6,
+    });
+  }, [
+    currentExerciseDef,
+    assessment,
+    safePreferences,
+    substitutionReason,
+    sessions,
+    currentPrescribedExercise,
+    selectedDay.exercises,
+    activeExerciseIdx,
+    exerciseOverrides,
+  ]);
+
+  const requestAiSubstituteSuggestion = async (reason: SubstitutionReason) => {
+    const reasonOpt = SUBSTITUTION_REASON_OPTIONS.find((r) => r.id === reason);
+    const otherPlanIds = selectedDay.exercises
+      .filter((_, i) => i !== activeExerciseIdx)
+      .map((e, i) => exerciseOverrides[i] || e.exerciseId);
+    const candidates = recommendSubstituteExercises({
+      currentExercise: currentExerciseDef,
+      assessment,
+      preferences: safePreferences,
+      reason,
+      sessions,
+      slotPrescribedItem: currentPrescribedExercise,
+      excludeIds: otherPlanIds,
+      limit: 6,
+    });
+
+    if (candidates.length === 0) {
+      setAiSubstitutePick(null);
+      return;
+    }
+
+    setLoadingAiSubstitute(true);
+    setAiSubstitutePick(null);
+    try {
+      const resp = await fetch('/api/ai/substitute-exercise', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          currentExercise: {
+            id: currentExerciseDef.id,
+            name: currentExerciseDef.name,
+            muscleGroup: currentExerciseDef.muscleGroup,
+            movementPattern: currentExerciseDef.movementPattern,
+          },
+          reasonLabel: reasonOpt?.label || reason,
+          athleteSummary: {
+            experienceLevel: assessment.experienceLevel,
+            equipmentCategory: assessment.equipmentCategory,
+            injuries: assessment.injuries,
+            physicalDiscomforts: assessment.physicalDiscomforts,
+            primaryGoal: assessment.primaryGoal,
+          },
+          candidates: candidates.map((c) => ({
+            id: c.exercise.id,
+            name: c.exercise.name,
+            equipment: c.equipmentBadge,
+            primaryMuscles: c.exercise.primaryMuscles,
+            rationale: c.rationale,
+          })),
+        }),
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data?.selectedExerciseId) {
+          setAiSubstitutePick({
+            exerciseId: data.selectedExerciseId,
+            explanation: data.explanation,
+          });
+        }
+      }
+    } catch {
+      // Deterministic ranking already active
+    } finally {
+      setLoadingAiSubstitute(false);
+    }
+  };
+
+  const handleApplySubstitution = (
+    replacementExercise: ExerciseDefinition,
+    reason: SubstitutionReason,
+    explanation?: string
+  ) => {
+    if (onSubstitutePlanExercise) {
+      onSubstitutePlanExercise({
+        dayId: selectedDay.id,
+        slotIndex: activeExerciseIdx,
+        replacementExercise,
+        reason,
+        aiExplanation: explanation,
+      });
+    } else {
+      setExerciseOverrides((prev) => ({
+        ...prev,
+        [activeExerciseIdx]: replacementExercise.id,
+      }));
+    }
+    setAiSubstitutePick(null);
+    setActiveSubPanel('none');
+  };
 
   const updateSetField = (
     exIdx: number,
@@ -494,13 +652,7 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
     return EXERCISE_LIBRARY.filter((ex) => {
       const matchesGroup =
         libraryFilterGroup === 'Todos' || ex.muscleGroup === libraryFilterGroup;
-      const matchesSearch =
-        !searchQuery.trim() ||
-        ex.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        ex.primaryMuscles.some((m) =>
-          m.toLowerCase().includes(searchQuery.toLowerCase())
-        );
-      return matchesGroup && matchesSearch;
+      return matchesGroup && matchesCatalogSearch(ex, searchQuery);
     });
   }, [libraryFilterGroup, searchQuery]);
 
@@ -594,7 +746,7 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
             nextExercise={nextExerciseDef}
           />
 
-          {/* Exercise Title + Técnica Detallada button */}
+          {/* Exercise Title + Aceptar / Técnica Detallada */}
           <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-white/6">
             <div>
               <p className="text-xs font-medium text-slate-400 mb-1">
@@ -606,22 +758,53 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
               </h1>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setShowHowToVideo((v) => !v)}
-              className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl font-semibold text-xs uppercase tracking-wider transition-colors shrink-0 cursor-pointer ${
-                showHowToVideo
-                  ? 'bg-white/10 text-white border border-white/15'
-                  : 'bg-[#CCFF00]/15 hover:bg-[#CCFF00]/25 text-[#CCFF00] border border-[#CCFF00]/30'
-              }`}
-            >
-              <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform ${
-                  showHowToVideo ? 'rotate-180' : ''
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {onAcceptPlanExercise && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAcceptPlanExercise(
+                      selectedDay.id,
+                      activeExerciseIdx,
+                      currentExerciseDef.id
+                    )
+                  }
+                  className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2.5 rounded-xl font-semibold text-xs transition-colors cursor-pointer ${
+                    safePreferences.planSlotDecisions[
+                      getSlotDecisionKey(selectedDay.id, activeExerciseIdx)
+                    ] === 'aceptado' ||
+                    safePreferences.acceptedExerciseIds.includes(currentExerciseDef.id)
+                      ? 'bg-[#CCFF00] text-[#090A0F]'
+                      : 'bg-white/6 hover:bg-white/12 text-slate-200 border border-white/10'
+                  }`}
+                >
+                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                  {safePreferences.planSlotDecisions[
+                    getSlotDecisionKey(selectedDay.id, activeExerciseIdx)
+                  ] === 'aceptado' ||
+                  safePreferences.acceptedExerciseIds.includes(currentExerciseDef.id)
+                    ? 'Aceptado'
+                    : 'Aceptar'}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setShowHowToVideo((v) => !v)}
+                className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl font-semibold text-xs uppercase tracking-wider transition-colors shrink-0 cursor-pointer ${
+                  showHowToVideo
+                    ? 'bg-white/10 text-white border border-white/15'
+                    : 'bg-[#CCFF00]/15 hover:bg-[#CCFF00]/25 text-[#CCFF00] border border-[#CCFF00]/30'
                 }`}
-              />
-              {showHowToVideo ? 'Ocultar Técnica' : 'CÓMO HACERLO'}
-            </button>
+              >
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${
+                    showHowToVideo ? 'rotate-180' : ''
+                  }`}
+                />
+                {showHowToVideo ? 'Ocultar Técnica' : 'CÓMO HACERLO'}
+              </button>
+            </div>
           </div>
 
           {showHowToVideo && (
@@ -712,11 +895,16 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
 
           {/* Contextual Drawer for Reemplazar / Historial / Opciones */}
           {activeSubPanel === 'replace' && (
-            <div className="p-5 bg-[#0B0D12] border-t border-white/8 space-y-3">
+            <div className="p-5 bg-[#0B0D12] border-t border-white/8 space-y-4">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Alternativas biomecánicas para {currentExerciseDef.muscleGroup}
-                </p>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Sustituir ejercicio · {currentExerciseDef.muscleGroup}
+                  </p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Indica el motivo para recalibrar únicamente este espacio sin alterar el resto de tu plan.
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setActiveSubPanel('none')}
@@ -725,31 +913,92 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
                   Cerrar
                 </button>
               </div>
-              <div className="divide-y divide-white/6">
-                {compatibleReplacements.map((alt) => (
+
+              {/* 6 Substitution Reason Chips */}
+              <div className="flex flex-wrap gap-1.5">
+                {SUBSTITUTION_REASON_OPTIONS.map((opt) => (
                   <button
-                    key={alt.id}
+                    key={opt.id}
                     type="button"
                     onClick={() => {
-                      setExerciseOverrides((prev) => ({
-                        ...prev,
-                        [activeExerciseIdx]: alt.id,
-                      }));
-                      setActiveSubPanel('none');
+                      setSubstitutionReason(opt.id);
+                      requestAiSubstituteSuggestion(opt.id);
                     }}
-                    className="w-full py-3 flex items-center justify-between text-left hover:bg-white/[0.02] transition-colors cursor-pointer"
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                      substitutionReason === opt.id
+                        ? 'bg-[#CCFF00] text-[#090A0F] font-semibold'
+                        : 'bg-[#13151C] text-slate-300 hover:text-white border border-white/8'
+                    }`}
                   >
-                    <div>
-                      <p className="text-sm font-semibold text-white">{alt.name}</p>
-                      <p className="text-xs text-slate-400">
-                        {alt.primaryMuscles.join(' · ')}
-                      </p>
-                    </div>
-                    <span className="text-xs font-semibold text-[#CCFF00]">
-                      Seleccionar →
-                    </span>
+                    {opt.label}
                   </button>
                 ))}
+              </div>
+
+              {loadingAiSubstitute && (
+                <p className="text-[11px] text-[#CCFF00] flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 animate-pulse" />
+                  Analizando equivalencias biomecánicas y equipamiento compatible...
+                </p>
+              )}
+
+              {aiSubstitutePick && (
+                <div className="p-3 rounded-xl bg-[#CCFF00]/8 border border-[#CCFF00]/25 text-xs text-slate-200 flex items-start gap-2">
+                  <Sparkles className="w-4 h-4 text-[#CCFF00] shrink-0 mt-0.5" />
+                  <p>{aiSubstitutePick.explanation}</p>
+                </div>
+              )}
+
+              <div className="divide-y divide-white/6">
+                {substituteCandidates.map((cand) => {
+                  const isAiTop = aiSubstitutePick?.exerciseId === cand.exercise.id;
+                  return (
+                    <button
+                      key={cand.exercise.id}
+                      type="button"
+                      onClick={() =>
+                        handleApplySubstitution(
+                          cand.exercise,
+                          substitutionReason,
+                          isAiTop ? aiSubstitutePick?.explanation : cand.rationale
+                        )
+                      }
+                      className="w-full py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors cursor-pointer"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="text-sm font-semibold text-white">
+                            {cand.exercise.name}
+                          </p>
+                          {isAiTop && (
+                            <span className="px-2 py-0.5 rounded bg-[#CCFF00]/15 text-[#CCFF00] text-[10px] font-bold uppercase tracking-wider">
+                              Recomendado IA
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-400">
+                          {cand.exercise.primaryMuscles.join(' · ')} ·{' '}
+                          <span className="text-slate-300">{cand.equipmentBadge}</span>
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          {cand.adjustedSets} series × {cand.adjustedReps} reps ·{' '}
+                          <span className="text-[#CCFF00] font-mono-num">
+                            {cand.formattedWeightText}
+                          </span>{' '}
+                          · {cand.rationale}
+                        </p>
+                      </div>
+                      <span className="text-xs font-semibold text-[#CCFF00] shrink-0">
+                        Elegir →
+                      </span>
+                    </button>
+                  );
+                })}
+                {substituteCandidates.length === 0 && (
+                  <p className="py-3 text-xs text-slate-400">
+                    No se encontraron más variantes sin repetir en este entrenamiento. Prueba otro motivo para ampliar opciones.
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -1214,19 +1463,27 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
             const displayWeight =
               loggedEx?.sets[0]?.weightKg ?? item.recommendedWeightKg;
             const equipSpec = getExerciseEquipmentSpec(def);
+            const slotStatus =
+              safePreferences.planSlotDecisions[getSlotDecisionKey(selectedDay.id, idx)];
+            const isAccepted =
+              slotStatus === 'aceptado' ||
+              safePreferences.acceptedExerciseIds.includes(def.id);
 
             return (
-              <button
+              <div
                 key={`${def.id}-${idx}`}
-                type="button"
-                onClick={() => {
-                  setSessionActive(true);
-                  setActiveExerciseIdx(idx);
-                  setScreen('exercise_sheet');
-                }}
-                className="w-full p-4 rounded-2xl bg-[#13151C] hover:bg-[#181B24] border border-white/8 flex items-center justify-between gap-4 text-left transition-colors group cursor-pointer"
+                className="w-full p-4 rounded-2xl bg-[#13151C] hover:bg-[#181B24] border border-white/8 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors group"
               >
-                <div className="flex items-center gap-4 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSessionActive(true);
+                    setActiveExerciseIdx(idx);
+                    setActiveSubPanel('none');
+                    setScreen('exercise_sheet');
+                  }}
+                  className="flex items-center gap-4 min-w-0 flex-1 text-left cursor-pointer"
+                >
                   {/* 3D Anatomical Thumbnail */}
                   <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-[#090A0F] border border-white/8 overflow-hidden shrink-0 relative">
                     <img
@@ -1253,17 +1510,63 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
                       {def.primaryMuscles[0]} · Descanso {item.restSeconds}s
                     </p>
                   </div>
-                </div>
+                </button>
 
-                <div className="flex items-center gap-3 shrink-0">
+                <div className="flex items-center justify-end gap-2 shrink-0">
                   {completedSets > 0 && (
                     <span className="px-2.5 py-1 rounded-lg bg-[#CCFF00]/15 text-[#CCFF00] font-mono-num text-xs font-semibold">
                       {completedSets}/{totalSets} ✓
                     </span>
                   )}
-                  <ChevronRight className="w-5 h-5 text-slate-500 group-hover:text-white transition-colors" />
+
+                  {onAcceptPlanExercise && (
+                    <button
+                      type="button"
+                      aria-label={`Aceptar ${def.name}`}
+                      onClick={() =>
+                        onAcceptPlanExercise(selectedDay.id, idx, def.id)
+                      }
+                      className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                        isAccepted
+                          ? 'bg-[#CCFF00]/18 text-[#CCFF00] border border-[#CCFF00]/35'
+                          : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10'
+                      }`}
+                    >
+                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                      <span>{isAccepted ? 'Aceptado' : 'Aceptar'}</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    aria-label={`Cambiar ${def.name}`}
+                    onClick={() => {
+                      setSessionActive(true);
+                      setActiveExerciseIdx(idx);
+                      setActiveSubPanel('replace');
+                      setScreen('exercise_sheet');
+                    }}
+                    className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    <span>Cambiar</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-label={`Abrir ficha de ${def.name}`}
+                    onClick={() => {
+                      setSessionActive(true);
+                      setActiveExerciseIdx(idx);
+                      setActiveSubPanel('none');
+                      setScreen('exercise_sheet');
+                    }}
+                    className="p-1 text-slate-500 hover:text-white transition-colors cursor-pointer"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>
@@ -1297,7 +1600,7 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          {(['Todos', ...ALL_MUSCLE_GROUPS] as const).map((grp) => (
+          {(['Todos', ...ALL_EXERCISE_CATEGORIES] as const).map((grp) => (
             <button
               key={grp}
               type="button"
@@ -1312,6 +1615,11 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
             </button>
           ))}
         </div>
+
+        <p className="text-xs text-slate-400">
+          Mostrando <strong className="text-white font-mono-num">{filteredLibrary.length}</strong> de{' '}
+          <span className="font-mono-num">{EXERCISE_LIBRARY.length}</span> ejercicios verificados
+        </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredLibrary.map((ex) => (
@@ -1331,6 +1639,7 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
               <div className="min-w-0 flex-1 space-y-1">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#CCFF00]">
                   {ex.muscleGroup}
+                  {ex.subGroup ? ` · ${ex.subGroup}` : ''}
                 </span>
                 <h3 className="text-sm font-bold text-white truncate group-hover:text-[#CCFF00] transition-colors">
                   {ex.name}

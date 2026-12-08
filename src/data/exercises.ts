@@ -1,4 +1,5 @@
 import { ExerciseDefinition, MuscleGroup } from '../types/fitness';
+import { EXPANDED_EXERCISE_DEFINITIONS } from './exercisesExpanded';
 
 export const ANATOMY_IMAGES_3D: Record<MuscleGroup, string> = {
   Pecho: '/src/assets/images/anatomy_chest_triceps_3d_1796696058348.jpg',
@@ -8,6 +9,9 @@ export const ANATOMY_IMAGES_3D: Record<MuscleGroup, string> = {
   Piernas: '/src/assets/images/anatomy_legs_glutes_3d_1796696062064.jpg',
   Glúteos: '/src/assets/images/anatomy_legs_glutes_3d_1796696062064.jpg',
   Abdominales: '/src/assets/images/anatomy_core_abs_3d_1796696063149.jpg',
+  Funcional: '/src/assets/images/anatomy_legs_glutes_3d_1796696062064.jpg',
+  Cardio: '/src/assets/images/anatomy_core_abs_3d_1796696063149.jpg',
+  Movilidad: '/src/assets/images/anatomy_core_abs_3d_1796696063149.jpg',
 };
 
 export function getWorkoutAnatomyImage(muscleGroups: MuscleGroup[]): string {
@@ -16,7 +20,7 @@ export function getWorkoutAnatomyImage(muscleGroups: MuscleGroup[]): string {
   return ANATOMY_IMAGES_3D[first] || '/src/assets/images/anatomy_chest_triceps_3d_1796696058348.jpg';
 }
 
-export const EXERCISE_LIBRARY: ExerciseDefinition[] = [
+export const BASE_EXERCISE_LIBRARY: ExerciseDefinition[] = [
   // PECHO
   {
     id: 'press-banca-inclinado-mancuernas',
@@ -535,6 +539,11 @@ export const EXERCISE_LIBRARY: ExerciseDefinition[] = [
   },
 ];
 
+export const EXERCISE_LIBRARY: ExerciseDefinition[] = [
+  ...BASE_EXERCISE_LIBRARY,
+  ...EXPANDED_EXERCISE_DEFINITIONS,
+];
+
 export const ALL_MUSCLE_GROUPS: ExerciseDefinition['muscleGroup'][] = [
   'Pecho',
   'Espalda',
@@ -543,4 +552,11 @@ export const ALL_MUSCLE_GROUPS: ExerciseDefinition['muscleGroup'][] = [
   'Piernas',
   'Glúteos',
   'Abdominales',
+];
+
+export const ALL_EXERCISE_CATEGORIES: ExerciseDefinition['muscleGroup'][] = [
+  ...ALL_MUSCLE_GROUPS,
+  'Funcional',
+  'Cardio',
+  'Movilidad',
 ];

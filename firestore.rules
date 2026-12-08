@@ -1,0 +1,173 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.userId == request.auth.uid;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'userId', 'name', 'age', 'sex', 'heightCm', 'currentWeightKg',
+          'targetWeightKg', 'experienceLevel', 'primaryGoal', 'daysPerWeek',
+          'minutesPerSession', 'equipmentType', 'activePlanName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'name', 'age', 'sex', 'heightCm', 'currentWeightKg',
+          'targetWeightKg', 'experienceLevel', 'primaryGoal', 'daysPerWeek',
+          'minutesPerSession', 'equipmentType', 'activePlanName', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.userId) &&
+        data.userId == request.auth.uid &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.age is number && data.age >= 12 && data.age <= 110 &&
+        data.sex is string && data.sex.size() <= 30 &&
+        data.heightCm is number && data.heightCm >= 100 && data.heightCm <= 250 &&
+        data.currentWeightKg is number && data.currentWeightKg >= 30 && data.currentWeightKg <= 300 &&
+        data.targetWeightKg is number && data.targetWeightKg >= 30 && data.targetWeightKg <= 300 &&
+        data.experienceLevel is string && data.experienceLevel.size() <= 30 &&
+        (data.experienceLevel == 'principiante' || data.experienceLevel == 'intermedio' || data.experienceLevel == 'avanzado') &&
+        data.primaryGoal is string && data.primaryGoal.size() >= 1 && data.primaryGoal.size() <= 80 &&
+        data.daysPerWeek is number && data.daysPerWeek >= 1 && data.daysPerWeek <= 7 &&
+        data.minutesPerSession is number && data.minutesPerSession >= 15 && data.minutesPerSession <= 240 &&
+        data.equipmentType is string && data.equipmentType.size() <= 60 &&
+        data.activePlanName is string && data.activePlanName.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkoutSession(data) {
+      return data.keys().hasAll([
+          'workoutId', 'userId', 'workoutName', 'muscleGroup', 'dateStr',
+          'durationMinutes', 'totalVolumeKg', 'completedSetsCount',
+          'topExerciseName', 'topWeightKg', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'workoutId', 'userId', 'workoutName', 'muscleGroup', 'dateStr',
+          'durationMinutes', 'totalVolumeKg', 'completedSetsCount',
+          'topExerciseName', 'topWeightKg', 'status', 'createdAt'
+        ]) &&
+        isValidId(data.workoutId) &&
+        isValidId(data.userId) &&
+        data.userId == request.auth.uid &&
+        data.workoutName is string && data.workoutName.size() >= 1 && data.workoutName.size() <= 120 &&
+        data.muscleGroup is string && data.muscleGroup.size() >= 1 && data.muscleGroup.size() <= 80 &&
+        data.dateStr is string && data.dateStr.size() >= 8 && data.dateStr.size() <= 20 &&
+        data.durationMinutes is number && data.durationMinutes >= 0 && data.durationMinutes <= 600 &&
+        data.totalVolumeKg is number && data.totalVolumeKg >= 0 && data.totalVolumeKg <= 500000 &&
+        data.completedSetsCount is number && data.completedSetsCount >= 0 && data.completedSetsCount <= 200 &&
+        data.topExerciseName is string && data.topExerciseName.size() <= 100 &&
+        data.topWeightKg is number && data.topWeightKg >= 0 && data.topWeightKg <= 2000 &&
+        data.status is string && data.status.size() <= 20 &&
+        (data.status == 'completed' || data.status == 'skipped') &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidBodyMeasurementLog(data) {
+      return data.keys().hasAll([
+          'measurementId', 'userId', 'dateStr', 'weightKg', 'chestCm',
+          'waistCm', 'shouldersCm', 'bicepsCm', 'forearmsCm', 'thighsCm',
+          'calvesCm', 'glutesCm', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'measurementId', 'userId', 'dateStr', 'weightKg', 'chestCm',
+          'waistCm', 'shouldersCm', 'bicepsCm', 'forearmsCm', 'thighsCm',
+          'calvesCm', 'glutesCm', 'createdAt'
+        ]) &&
+        isValidId(data.measurementId) &&
+        isValidId(data.userId) &&
+        data.userId == request.auth.uid &&
+        data.dateStr is string && data.dateStr.size() >= 8 && data.dateStr.size() <= 20 &&
+        data.weightKg is number && data.weightKg >= 0 && data.weightKg <= 350 &&
+        data.chestCm is number && data.chestCm >= 0 && data.chestCm <= 250 &&
+        data.waistCm is number && data.waistCm >= 0 && data.waistCm <= 250 &&
+        data.shouldersCm is number && data.shouldersCm >= 0 && data.shouldersCm <= 250 &&
+        data.bicepsCm is number && data.bicepsCm >= 0 && data.bicepsCm <= 120 &&
+        data.forearmsCm is number && data.forearmsCm >= 0 && data.forearmsCm <= 120 &&
+        data.thighsCm is number && data.thighsCm >= 0 && data.thighsCm <= 150 &&
+        data.calvesCm is number && data.calvesCm >= 0 && data.calvesCm <= 120 &&
+        data.glutesCm is number && data.glutesCm >= 0 && data.glutesCm <= 250 &&
+        data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId) && existing().userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'age', 'sex', 'heightCm', 'currentWeightKg', 'targetWeightKg',
+          'experienceLevel', 'primaryGoal', 'daysPerWeek', 'minutesPerSession',
+          'equipmentType', 'activePlanName', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId)
+        && isValidId(userId)
+        && existing().userId == request.auth.uid;
+
+      match /workouts/{workoutId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(workoutId) && existing().userId == request.auth.uid && parentUserExists(userId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(workoutId) &&
+          isValidWorkoutSession(incoming()) &&
+          incoming().workoutId == workoutId &&
+          incoming().userId == userId &&
+          incoming().createdAt == request.time &&
+          parentUserExists(userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(workoutId) && existing().userId == request.auth.uid && parentUserExists(userId);
+      }
+
+      match /measurements/{measurementId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(measurementId) && existing().userId == request.auth.uid && parentUserExists(userId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(measurementId) &&
+          isValidBodyMeasurementLog(incoming()) &&
+          incoming().measurementId == measurementId &&
+          incoming().userId == userId &&
+          incoming().createdAt == request.time &&
+          parentUserExists(userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(measurementId) && existing().userId == request.auth.uid && parentUserExists(userId);
+      }
+    }
+  }
+}

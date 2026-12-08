@@ -1,0 +1,284 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Physical assessment and profile settings for an athlete in KINETIX AI.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Athlete display name",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "age": {
+          "type": "number",
+          "description": "Age in years"
+        },
+        "sex": {
+          "type": "string",
+          "description": "Optional biological sex or preference",
+          "maxLength": 30
+        },
+        "heightCm": {
+          "type": "number",
+          "description": "Height in centimeters"
+        },
+        "currentWeightKg": {
+          "type": "number",
+          "description": "Current body weight in kilograms"
+        },
+        "targetWeightKg": {
+          "type": "number",
+          "description": "Target body weight in kilograms"
+        },
+        "experienceLevel": {
+          "type": "string",
+          "description": "Training experience level",
+          "enum": ["principiante", "intermedio", "avanzado"],
+          "maxLength": 30
+        },
+        "primaryGoal": {
+          "type": "string",
+          "description": "Main training objective",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "daysPerWeek": {
+          "type": "number",
+          "description": "Available training days per week"
+        },
+        "minutesPerSession": {
+          "type": "number",
+          "description": "Available minutes per workout session"
+        },
+        "equipmentType": {
+          "type": "string",
+          "description": "Available training equipment",
+          "maxLength": 60
+        },
+        "activePlanName": {
+          "type": "string",
+          "description": "Name of the active personalized AI plan",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp"
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "age",
+        "sex",
+        "heightCm",
+        "currentWeightKg",
+        "targetWeightKg",
+        "experienceLevel",
+        "primaryGoal",
+        "daysPerWeek",
+        "minutesPerSession",
+        "equipmentType",
+        "activePlanName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkoutSession": {
+      "title": "WorkoutSession",
+      "description": "Completed or skipped training session record.",
+      "type": "object",
+      "properties": {
+        "workoutId": {
+          "type": "string",
+          "description": "Unique session identifier",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workoutName": {
+          "type": "string",
+          "description": "Title of the workout session",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "muscleGroup": {
+          "type": "string",
+          "description": "Primary muscle group worked",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "dateStr": {
+          "type": "string",
+          "description": "ISO date YYYY-MM-DD",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "durationMinutes": {
+          "type": "number",
+          "description": "Duration in minutes"
+        },
+        "totalVolumeKg": {
+          "type": "number",
+          "description": "Total volume lifted in kg"
+        },
+        "completedSetsCount": {
+          "type": "number",
+          "description": "Total sets completed"
+        },
+        "topExerciseName": {
+          "type": "string",
+          "description": "Exercise with highest load",
+          "maxLength": 100
+        },
+        "topWeightKg": {
+          "type": "number",
+          "description": "Highest weight lifted in kg"
+        },
+        "status": {
+          "type": "string",
+          "description": "Session status",
+          "enum": ["completed", "skipped"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        }
+      },
+      "required": [
+        "workoutId",
+        "userId",
+        "workoutName",
+        "muscleGroup",
+        "dateStr",
+        "durationMinutes",
+        "totalVolumeKg",
+        "completedSetsCount",
+        "topExerciseName",
+        "topWeightKg",
+        "status",
+        "createdAt"
+      ]
+    },
+    "BodyMeasurementLog": {
+      "title": "BodyMeasurementLog",
+      "description": "Anthropometric body measurements recorded by the athlete.",
+      "type": "object",
+      "properties": {
+        "measurementId": {
+          "type": "string",
+          "description": "Unique measurement entry ID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateStr": {
+          "type": "string",
+          "description": "ISO date YYYY-MM-DD",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "weightKg": {
+          "type": "number",
+          "description": "Body weight in kg"
+        },
+        "chestCm": {
+          "type": "number",
+          "description": "Chest circumference in cm"
+        },
+        "waistCm": {
+          "type": "number",
+          "description": "Waist circumference in cm"
+        },
+        "shouldersCm": {
+          "type": "number",
+          "description": "Shoulders circumference in cm"
+        },
+        "bicepsCm": {
+          "type": "number",
+          "description": "Biceps circumference in cm"
+        },
+        "forearmsCm": {
+          "type": "number",
+          "description": "Forearms circumference in cm"
+        },
+        "thighsCm": {
+          "type": "number",
+          "description": "Thighs circumference in cm"
+        },
+        "calvesCm": {
+          "type": "number",
+          "description": "Calves circumference in cm"
+        },
+        "glutesCm": {
+          "type": "number",
+          "description": "Glutes circumference in cm"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        }
+      },
+      "required": [
+        "measurementId",
+        "userId",
+        "dateStr",
+        "weightKg",
+        "chestCm",
+        "waistCm",
+        "shouldersCm",
+        "bicepsCm",
+        "forearmsCm",
+        "thighsCm",
+        "calvesCm",
+        "glutesCm",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User physical assessment and profile document"
+    },
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": "WorkoutSession",
+      "description": "User workout session history subcollection"
+    },
+    "/users/{userId}/measurements/{measurementId}": {
+      "schema": "BodyMeasurementLog",
+      "description": "User body measurements history subcollection"
+    }
+  }
+}

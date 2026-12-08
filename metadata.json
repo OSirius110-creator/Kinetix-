@@ -1,0 +1,6 @@
+{
+  "name": "KINETIX AI — Entrenador Personal",
+  "description": "Ecosistema profesional de entrenamiento físico, seguimiento corporal, biblioteca biomecánica y entrenador personal con Inteligencia Artificial.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,390 @@
+{
+  "accounts": {
+    "acc_a9cbf4b7-2322-4478-b521-21300ecedb93": {
+      "userId": "acc_a9cbf4b7-2322-4478-b521-21300ecedb93",
+      "name": "Elena Vargas",
+      "email": "elena.vargas@kinetix.ai",
+      "passwordSalt": "b1db2a9aa9d1b2c9eb2a355894cf167c",
+      "passwordHash": "7c3bfa1af1ecc3cfd7eb007dc60256611e225e269d578e24d2bc0f3aaed0109668a4836c43f4285881fb5ef19ba14abfa2a04ac580afe86ca43dd99899a6a169",
+      "createdAt": "2026-12-08T03:03:54.163Z",
+      "updatedAt": "2026-12-08T03:03:54.213Z",
+      "accountData": {
+        "assessment": {
+          "name": "Elena Vargas",
+          "age": 28,
+          "sex": "Prefiero no especificar",
+          "heightCm": 175,
+          "currentWeightKg": 74,
+          "targetWeightKg": 74,
+          "experienceLevel": "principiante",
+          "monthsWithoutTraining": 0,
+          "currentFitnessLevel": "moderado",
+          "initialMeasurements": {
+            "chestCm": 96,
+            "waistCm": 80,
+            "shouldersCm": 112,
+            "bicepsCm": 33,
+            "forearmsCm": 27,
+            "thighsCm": 54,
+            "calvesCm": 37,
+            "glutesCm": 96
+          },
+          "selectedGoals": [
+            "Mejorar condición física general"
+          ],
+          "primaryGoal": "Mejorar condición física general",
+          "daysPerWeek": 3,
+          "minutesPerSession": 45,
+          "preferredSchedule": "tarde",
+          "restDays": [
+            "Miércoles",
+            "Sábado",
+            "Domingo"
+          ],
+          "equipmentCategory": "Gimnasio completo",
+          "availableEquipment": [
+            "Mancuernas",
+            "Barra olímpica",
+            "Banco ajustable",
+            "Poleas y máquinas"
+          ],
+          "injuries": [],
+          "physicalDiscomforts": "",
+          "movementLimitations": "",
+          "excludedExercisesText": "",
+          "personalPreferences": "",
+          "safetyQuestions": {
+            "hasCardiovascularCondition": false,
+            "hasAcuteJointPain": false,
+            "hasRecentSurgery": false,
+            "medicalClearanceConfirmed": true
+          },
+          "completedAt": "2026-12-08"
+        },
+        "plan": {
+          "id": "plan-1796699034167",
+          "planName": "Programa IA: Mejorar condición física general (3 días/sem)",
+          "createdAt": "2026-12-08",
+          "splitType": "Empuje / Tracción / Pierna y Core (3 Días)",
+          "weekNumber": 1,
+          "aiDiagnosisSummary": "Evaluación procesada para Elena Vargas (28 años, 74 kg, nivel principiante). Objetivo prioritario: Mejorar condición física general. Se ha diseñado una estructura de 3 sesiones semanales de 45 min adaptada a Gimnasio completo, con prescripción individualizada de cargas por ejercicio, diferenciación de equipamiento y control RIR/RPE.",
+          "safetyAlertMessage": null,
+          "progressionRule": "Progresión gradual inteligente: solo aumenta carga (+1 a +2,5 kg según mancuerna/barra/máquina) cuando completes todas las series y repeticiones prescritas manteniendo RIR 2 (2 repeticiones en reserva) y técnica estricta.",
+          "recoveryGuideline": "Garantiza 48 horas de recuperación entre sesiones que involucren el mismo grupo muscular primario y prioriza 7-8 horas de sueño.",
+          "days": [
+            {
+              "id": "day-1",
+              "dayNumber": 1,
+              "weekdayName": "Lunes",
+              "isRestDay": false,
+              "title": "Entrenamiento 1: Pecho, hombros y tríceps",
+              "focusMuscleGroups": [
+                "Pecho",
+                "Hombros",
+                "Brazos"
+              ],
+              "estimatedDurationMin": 45,
+              "exercises": [
+                {
+                  "exerciseId": "press-banca-inclinado-mancuernas",
+                  "targetSets": 2,
+                  "targetReps": 8,
+                  "recommendedWeightKg": 8,
+                  "restSeconds": 90,
+                  "weightUnitType": "mancuerna_por_brazo",
+                  "weightUnitLabel": "por mancuerna (por brazo)",
+                  "formattedWeightText": "8 kg por mancuerna (por brazo)",
+                  "calibrationStatus": "estimacion_inicial",
+                  "targetIntensityText": "Óptima Hipertrofia · RIR 2 (RPE 8 — 2 reps en reserva)",
+                  "targetRir": 2,
+                  "targetRpe": 8,
+                  "equipmentIncrementKg": 2.5,
+                  "prescriptionRationale": "Carga inicial estimada de forma conservadora (8 kg por mancuerna (por brazo)) según tu perfil (74 kg, nivel principiante). Realiza una serie de aproximación y calibra con RIR 2-3.",
+                  "whenToProgressRule": "Incrementa +2.5 kg (por mancuerna (por brazo)) en la siguiente sesión solo cuando completes las 2 series × 8 reps con RIR 2 y técnica limpia.",
+                  "progressionNote": "Incrementa +2.5 kg (por mancuerna (por brazo)) en la siguiente sesión solo cuando completes las 2 series × 8 reps con RIR 2 y técnica limpia."
+                },
+                {
+                  "exerciseId": "press-banca-plano-barra",
+                  "targetSets": 3,
+                  "targetReps": 8,
+                  "recommendedWeightKg": 25,
+                  "restSeconds": 120,
+                  "weightUnitType": "barra_total",
+                  "weightUnitLabel": "totales (incluye barra olímpica de 20 kg)",
+                  "formattedWeightText": "25 kg totales (incluye barra olímpica de 20 kg)",
+                  "calibrationStatus": "estimacion_inicial",
+                  "targetIntensityText": "Óptima Hipertrofia · RIR 2 (RPE 8 — 2 reps en reserva)",
+                  "targetRir": 2,
+                  "targetRpe": 8,
+                  "equipmentIncrementKg": 2.5,
+                  "prescriptionRationale": "Carga inicial estimada de forma conservadora (25 kg totales (incluye barra olímpica de 20 kg)) según tu perfil (74 kg, nivel principiante). Realiza una serie de aproximación y calibra con RIR 2-3.",
+                  "whenToProgressRule": "Incrementa +2.5 kg (totales (incluye barra olímpica de 20 kg)) en la siguiente sesión solo cuando completes las 3 series × 8 reps con RIR 2 y técnica limpia.",
+                  "progressionNote": "Incrementa +2.5 kg (totales (incluye barra olímpica de 20 kg)) en la siguiente sesión solo cuando completes las 3 series × 8 reps con RIR 2 y técnica limpia."
+                },
+                {
+                  "exerciseId": "flexiones-biomecanicas-pecho",
+                  "targetSets": 2,
+                  "targetReps": 12,
+                  "recommendedWeightKg": 0,
+                  "restSeconds": 60,
+                  "weightUnitType": "peso_corporal_lastrado",
+                  "weightUnitLabel": "peso corporal (o lastre adicional)",
+                  "formattedWeightText": "Peso corporal controlado",
+                  "calibrationStatus": "estimacion_inicial",
+                  "targetIntensityText": "Óptima Hipertrofia · RIR 2 (RPE 8 — 2 reps en reserva)",
+                  "targetRir": 2,
+                  "targetRpe": 8,
+                  "equipmentIncrementKg": 2.5,
+                  "prescriptionRationale": "Carga inicial estimada de forma conservadora (Peso corporal controlado) según tu perfil (74 kg, nivel principiante). Realiza una serie de aproximación y calibra con RIR 2-3.",
+                  "whenToProgressRule": "Aumenta +2 repeticiones o añade +2.5 kg de lastre cuando completes las 2 series de 12 reps con RIR 2.",
+                  "progressionNote": "Aumenta +2 repeticiones o añade +2.5 kg de lastre cuando completes las 2 series de 12 reps con RIR 2."
+                }
+              ]
+            },
+            {
+              "id": "day-2",
+              "dayNumber": 2,
+              "weekdayName": "Martes",
+              "isRestDay": false,
+              "title": "Entrenamiento 2: Espalda y bíceps",
+              "focusMuscleGroups": [
+                "Espalda",
+                "Brazos",
+                "Abdominales"
+              ],
+              "estimatedDurationMin": 45,
+              "exercises": [
+                {
+                  "exerciseId": "jalon-al-pecho-polea",
+                  "targetSets": 3,
+                  "targetReps": 10,
+                  "recommendedWeightKg": 25,
+                  "restSeconds": 90,
+                  "weightUnitType": "torre_placas",
+                  "weightUnitLabel": "en torre de placas (resistencia de polea/máquina)",
+                  "formattedWeightText": "25 kg en torre de placas (resistencia de polea/máquina)",
+                  "calibrationStatus": "estimacion_inicial",
+                  "targetIntensityText": "Óptima Hipertrofia · RIR 2 (RPE 8 — 2 reps en reserva)",
+                  "targetRir": 2,
+                  "targetRpe": 8,
+                  "equipmentIncrementKg": 5,
+                  "prescriptionRationale": "Carga inicial estimada de forma conservadora (25 kg en torre de placas (resistencia de polea/máquina)) según tu perfil (74 kg, nivel principiante). Realiza una serie de aproximación y calibra con RIR 2-3.",
+                  "whenToProgressRule": "Incrementa +5 kg (en torre de placas (resistencia de polea/máquina)) en la siguiente sesión solo cuando completes las 3 series × 10 reps con RIR 2 y técnica limpia.",
+                  "progressionNote": "Incrementa +5 kg (en torre de placas (resistencia de polea/máquina)) en la siguiente sesión solo cuando completes las 3 series × 10 reps con RIR 2 y técnica limpia."
+                },
+                {
+                  "exerciseId": "remo-con-barra-inclinado",
+                  "targetSets": 2,
+                  "targetReps": 10,
+                  "recommendedWeightKg": 20,
+                  "restSeconds": 90,
+                  "weightUnitType": "mancuerna_por_brazo",
+                  "weightUnitLabel": "por mancuerna (por brazo)",
+                  "formattedWeightText": "20 kg por mancuerna (por brazo)",
+                  "calibrationStatus": "estimacion_inicial",
+                  "targetIntensityText": "Óptima Hipertrofia · RIR 2 (RPE 8 — 2 reps en reserva)",
+                  "targetRir": 2,
+                  "targetRpe": 8,
+                  "equipmentIncrementKg": 2.5,
+                  "prescriptionRationale": "Carga inicial estimada de forma conservadora (20 kg por mancuerna (por brazo)) según tu perfil (74 kg, nivel principiante). Realiza una serie de aproximación y calibra con RIR 2-3.",
+                  "whenToProgressRule": "Incrementa +2.5 kg (por mancuerna (por brazo)) en la siguiente sesión solo cuando completes las 2 series × 10 reps con RIR 2 y técnica limpia.",
+                  "progressionNote": "Incrementa +2.5 kg (por mancuerna (por brazo)) en la siguiente sesión solo cuando completes las 2 series × 10 reps con RIR 2 y técnica limpia."
+                },
+                {
+                  "exerciseId": "curl-biceps-barra-mancuernas",
+                  "targetSets": 2,
+                  "targetReps": 10,
+                  "recommendedWeightKg": 4,
+                  "restSeconds": 60,
+                  "weightUnitType": "mancuerna_por_brazo",
+                  "weightUnitLabel": "por mancuerna (por brazo)",
+                  "formattedWeightText": "4 kg por mancuerna (por brazo)",
+                  "calibrationStatus": "estimacion_inicial",
+                  "targetIntensityText": "Óptima Hipertrofia · RIR 2 (RPE 8 — 2 reps en reserva)",
+                  "targetRir": 2,
+                  "targetRpe": 8,
+                  "equipmentIncrementKg": 1,
+                  "prescriptionRationale": "Carga inicial estimada de forma conservadora (4 kg por mancuerna (por brazo)) según tu perfil (74 kg, nivel principiante). Realiza una serie de aproximación y calibra con RIR 2-3.",
+                  "whenToProgressRule": "Incrementa +1 kg (por mancuerna (por brazo)) en la siguiente sesión solo cuando completes las 2 series × 10 reps con RIR 2 y técnica limpia.",
+                  "progressionNote": "Incrementa +1 kg (por mancuerna (por brazo)) en la siguiente sesión solo cuando completes las 2 series × 10 reps con RIR 2 y técnica limpia."
+                }
+              ]
+            },
+            {
+              "id": "day-3",
+              "dayNumber": 3,
+              "weekdayName": "Miércoles",
+              "isRestDay": true,
+              "title": "Día de Descanso y Recuperación Activa",
+              "focusMuscleGroups": [],
+              "estimatedDurationMin": 0,
+              "exercises": []
+            },
+            {
+              "id": "day-4",
+              "dayNumber": 4,
+              "weekdayName": "Jueves",
+              "isRestDay": false,
+              "title": "Entrenamiento 3: Piernas y glúteos",
+              "focusMuscleGroups": [
+                "Piernas",
+                "Glúteos",
+                "Abdominales"
+              ],
+              "estimatedDurationMin": 45,
+              "exercises": [
+                {
+                  "exerciseId": "sentadilla-trasera-barra",
+                  "targetSets": 3,
+                  "targetReps": 8,
+                  "recommendedWeightKg": 35,
+                  "restSeconds": 120,
+                  "weightUnitType": "barra_total",
+                  "weightUnitLabel": "totales (incluye barra olímpica de 20 kg)",
+                  "formattedWeightText": "35 kg totales (incluye barra olímpica de 20 kg)",
+                  "calibrationStatus": "estimacion_inicial",
+                  "targetIntensityText": "Óptima Hipertrofia · RIR 2 (RPE 8 — 2 reps en reserva)",
+                  "targetRir": 2,
+                  "targetRpe": 8,
+                  "equipmentIncrementKg": 2.5,
+                  "prescriptionRationale": "Carga inicial estimada de forma conservadora (35 kg totales (incluye barra olímpica de 20 kg)) según tu perfil (74 kg, nivel principiante). Realiza una serie de aproximación y calibra con RIR 2-3.",
+                  "whenToProgressRule": "Incrementa +2.5 kg (totales (incluye barra olímpica de 20 kg)) en la siguiente sesión solo cuando completes las 3 series × 8 reps con RIR 2 y técnica limpia.",
+                  "progressionNote": "Incrementa +2.5 kg (totales (incluye barra olímpica de 20 kg)) en la siguiente sesión solo cuando completes las 3 series × 8 reps con RIR 2 y técnica limpia."
+                },
+                {
+                  "exerciseId": "peso-muerto-rumano",
+                  "targetSets": 2,
+                  "targetReps": 10,
+                  "recommendedWeightKg": 30,
+                  "restSeconds": 90,
+                  "weightUnitType": "barra_total",
+                  "weightUnitLabel": "totales (incluye barra olímpica de 20 kg)",
+                  "formattedWeightText": "30 kg totales (incluye barra olímpica de 20 kg)",
+                  "calibrationStatus": "estimacion_inicial",
+                  "targetIntensityText": "Óptima Hipertrofia · RIR 2 (RPE 8 — 2 reps en reserva)",
+                  "targetRir": 2,
+                  "targetRpe": 8,
+                  "equipmentIncrementKg": 2.5,
+                  "prescriptionRationale": "Carga inicial estimada de forma conservadora (30 kg totales (incluye barra olímpica de 20 kg)) según tu perfil (74 kg, nivel principiante). Realiza una serie de aproximación y calibra con RIR 2-3.",
+                  "whenToProgressRule": "Incrementa +2.5 kg (totales (incluye barra olímpica de 20 kg)) en la siguiente sesión solo cuando completes las 2 series × 10 reps con RIR 2 y técnica limpia.",
+                  "progressionNote": "Incrementa +2.5 kg (totales (incluye barra olímpica de 20 kg)) en la siguiente sesión solo cuando completes las 2 series × 10 reps con RIR 2 y técnica limpia."
+                },
+                {
+                  "exerciseId": "sentadilla-bulgara-mancuernas",
+                  "targetSets": 2,
+                  "targetReps": 10,
+                  "recommendedWeightKg": 8,
+                  "restSeconds": 90,
+                  "weightUnitType": "mancuerna_por_brazo",
+                  "weightUnitLabel": "por mancuerna (por brazo)",
+                  "formattedWeightText": "8 kg por mancuerna (por brazo)",
+                  "calibrationStatus": "estimacion_inicial",
+                  "targetIntensityText": "Óptima Hipertrofia · RIR 2 (RPE 8 — 2 reps en reserva)",
+                  "targetRir": 2,
+                  "targetRpe": 8,
+                  "equipmentIncrementKg": 2.5,
+                  "prescriptionRationale": "Carga inicial estimada de forma conservadora (8 kg por mancuerna (por brazo)) según tu perfil (74 kg, nivel principiante). Realiza una serie de aproximación y calibra con RIR 2-3.",
+                  "whenToProgressRule": "Incrementa +2.5 kg (por mancuerna (por brazo)) en la siguiente sesión solo cuando completes las 2 series × 10 reps con RIR 2 y técnica limpia.",
+                  "progressionNote": "Incrementa +2.5 kg (por mancuerna (por brazo)) en la siguiente sesión solo cuando completes las 2 series × 10 reps con RIR 2 y técnica limpia."
+                }
+              ]
+            },
+            {
+              "id": "day-5",
+              "dayNumber": 5,
+              "weekdayName": "Viernes",
+              "isRestDay": true,
+              "title": "Día de Descanso y Recuperación Activa",
+              "focusMuscleGroups": [],
+              "estimatedDurationMin": 0,
+              "exercises": []
+            },
+            {
+              "id": "day-6",
+              "dayNumber": 6,
+              "weekdayName": "Sábado",
+              "isRestDay": true,
+              "title": "Día de Descanso y Recuperación Activa",
+              "focusMuscleGroups": [],
+              "estimatedDurationMin": 0,
+              "exercises": []
+            },
+            {
+              "id": "day-7",
+              "dayNumber": 7,
+              "weekdayName": "Domingo",
+              "isRestDay": true,
+              "title": "Día de Descanso y Recuperación Activa",
+              "focusMuscleGroups": [],
+              "estimatedDurationMin": 0,
+              "exercises": []
+            }
+          ],
+          "adaptationHistory": []
+        },
+        "sessions": [],
+        "measurements": [],
+        "photosCount": 0,
+        "nutritionAssessment": {
+          "dailyActivityLevel": "moderado",
+          "dietaryHabits": "Alimentación general equilibrada",
+          "preferredMealsCount": 4,
+          "mealSchedule": {
+            "breakfastTime": "08:00",
+            "lunchTime": "14:00",
+            "dinnerTime": "20:30"
+          },
+          "nutritionalGoals": [
+            "Mejorar energía y rendimiento deportivo"
+          ],
+          "primaryNutritionalGoal": "Mejorar energía y rendimiento deportivo",
+          "favoriteFoods": [],
+          "dislikedFoods": [],
+          "dietPattern": "Omnívora equilibrada",
+          "allergiesAndIntolerances": [],
+          "dietaryRestrictions": "",
+          "budgetLevel": "moderado",
+          "countryOrRegion": "Global",
+          "safetyScreening": {
+            "hasMedicalConditionAffectingDiet": false,
+            "hasClinicalPrescribedRestriction": false,
+            "hasEatingDisorderHistory": false,
+            "isPregnantOrLactating": false,
+            "medicalConditionNotes": ""
+          },
+          "completedAt": "2026-12-08"
+        },
+        "nutritionalTargets": {
+          "bmrKcal": 1699,
+          "tdeeKcal": 2611,
+          "maintenanceKcal": 2611,
+          "muscleGainKcal": 2891,
+          "fatLossKcal": 2231,
+          "targetCalories": 2611,
+          "proteinG": 133,
+          "carbsG": 351,
+          "fatG": 75,
+          "fiberG": 37,
+          "hydrationMl": 2750,
+          "activeReferenceMode": "mantenimiento",
+          "calculationExplanation": "Estimación calculada mediante la ecuación Mifflin-St Jeor (Metabolismo Basal: 1699 kcal/día para 74 kg, 175 cm y 28 años) combinada con tu actividad diaria (moderado) y gasto por entrenamiento (3 sesiones/semana de 45 min → TDEE mantenimiento: 2611 kcal). Proteínas ajustadas a 1.8 g/kg (133 g) para síntesis y preservación muscular, grasas saludables a 1 g/kg (75 g) y carbohidratos a 351 g para sostener el glucógeno muscular.",
+          "safetyWarning": null
+        },
+        "foodLogs": [],
+        "hydrationLogs": []
+      }
+    }
+  },
+  "deletedAccountHashes": {
+    "c980d6a1f258f05a6d6b511b": "2026-12-08T03:03:22.838Z"
+  },
+  "deletionAuditLog": [
+    {
+      "operationId": "del_5fad3a8d-898",
+      "anonymizedAccountHash": "c980d6a1f258f05a6d6b511b",
+      "deletedAt": "2026-12-08T03:03:22.838Z",
+      "purgedCategoriesCount": 13,
+      "backupRetentionNotice": "Todos los registros activos han sido eliminados inmediatamente. Cualquier fragmento en copias de seguridad técnicas cifradas se purgará automáticamente en un plazo máximo de 30 días conforme a las políticas de privacidad."
+    }
+  ]
+}
